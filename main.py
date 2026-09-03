@@ -1,4 +1,6 @@
 import json
+from typing import cast
+
 import praw
 
 from download_manager import DownloadManager
@@ -6,9 +8,15 @@ from download_manager import DownloadManager
 
 def main():
     with open("config.json") as f:
-        config = json.load(f)
+        config = cast(dict[str, str], json.load(f))
 
-    reddit = praw.Reddit(**config)
+    reddit = praw.Reddit(
+        client_id=config["client_id"],
+        client_secret=config["client_secret"],
+        password=config["password"],
+        user_agent=config["user_agent"],
+        username=config["username"],
+    )
 
     manager = DownloadManager(reddit, "output")
     manager.download_saved()

@@ -1,12 +1,15 @@
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List
+from typing import cast, final
+
+import praw
+from praw.models import Submission, Subreddit
+
 from downloaders.imgur import ImgurDownloader
 from downloaders.reddit import RedditDownloader
 from downloaders.redgifs import RedgifsDownloader
 from logger import log_error
-from praw.models import Submission
 
 
 @dataclass
@@ -16,14 +19,15 @@ class DownloadSummary:
     files_failed: int = 0
     posts_processed: int = 0
     posts_failed: int = 0
-    error_urls: List[str] = field(default_factory=list)
+    error_urls: list[str] = field(default_factory=list)
 
     def finish(self) -> float:
         return time.time() - self.start_time
 
 
+@final
 class DownloadManager:
-    def __init__(self, reddit, base_path):
+    def __init__(self, reddit: praw.Reddit, base_path: str):
         self.reddit = reddit
         self.base_path = base_path
         self.summary = DownloadSummary(start_time=time.time())
@@ -34,19 +38,23 @@ class DownloadManager:
             RedgifsDownloader(),
         ]
 
-    def download_saved(self, unsave=False):
-        for post in self.reddit.user.me().saved(limit=1000):
-            self.handle_post(post, unsave)
-
-    def handle_post(self, post, unsave=False):
-        # Skip non-posts (eg. comments)
-        if not isinstance(post, Submission):
+    def download_saved(self, unsave: bool = False):
+        me = self.reddit.user.me()
+        if not me:
             return
 
+        for item in me.saved(limit=1000):
+            # Skip non-posts (i.e. comments)
+            if not isinstance(item, Submission):
+                continue
+
+            self.handle_post(item, unsave)
+
+    def handle_post(self, post: Submission, unsave: bool = False):
         # Determine subreddit-specific path
-        subreddit_name = post.subreddit.display_name
+        subreddit = cast(Subreddit, post.subreddit)
+        subreddit_name = subreddit.display_name
         subreddit_path = Path(self.base_path) / subreddit_name
-        subreddit_path.mkdir(parents=True, exist_ok=True)
 
         # Find a downloader
         for downloader in self.downloaders:
@@ -64,4 +72,4 @@ class DownloadManager:
 
                 return
 
-        log_error(f"Host {post.url} is unsupported.")
+        log_error(f"Host {cast(str, post.url)} is unsupported.")

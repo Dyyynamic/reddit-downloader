@@ -1,24 +1,39 @@
-from downloaders.base import BaseDownloader, DownloadResult
+from pathlib import Path
+from typing import TypedDict, cast, override
 from urllib.parse import urlparse
 
+from praw.models import Submission
+
+from downloaders.base import BaseDownloader, DownloadResult
 from logger import log_error, log_info, log_success
 from transport import download_file
 
 
+class MediaPreview(TypedDict):
+    u: str
+
+
+class GalleryItem(TypedDict):
+    p: list[MediaPreview]
+
+
 class RedditDownloader(BaseDownloader):
-    def can_handle(self, post):
-        host = urlparse(post.url).hostname
+    @override
+    def can_handle(self, post: Submission) -> bool:
+        url = cast(str, post.url)
+        host = urlparse(url).hostname
         return host in ["i.reddit.com", "i.redd.it"] or hasattr(post, "is_gallery")
 
-    def download(self, post, output_path):
+    @override
+    def download(self, post: Submission, output_path: Path) -> DownloadResult:
         if hasattr(post, "is_gallery"):
             return self._download_gallery(post, output_path)
         else:
             return self._download_single(post, output_path)
 
-    def _download_single(self, post, output_path):
-        url = post.url
-        path = urlparse(post.url).path
+    def _download_single(self, post: Submission, output_path: Path) -> DownloadResult:
+        url = cast(str, post.url)
+        path = urlparse(url).path
         filename = path.split("/")[-1]  # e.g. file.gif
 
         try:
@@ -31,8 +46,8 @@ class RedditDownloader(BaseDownloader):
                 files_downloaded=1,
                 files_failed=0,
             )
-        except Exception as _:
-            log_error(f"[Reddit] Failed to download {filename}")
+        except RuntimeError as e:
+            log_error(f"[Reddit] Failed to download {filename}: {e}")
 
             return DownloadResult(
                 success=False,
@@ -41,10 +56,12 @@ class RedditDownloader(BaseDownloader):
                 error_urls=[url],
             )
 
-    def _download_gallery(self, post, output_path):
+    def _download_gallery(self, post: Submission, output_path: Path) -> DownloadResult:
         result = DownloadResult(success=True)
 
-        for item in post.media_metadata.items():
+        media_metadata = cast(dict[str, GalleryItem], post.media_metadata)
+
+        for item in media_metadata.items():
             url = item[1]["p"][0]["u"]  # Get url from metadata
             url = url.split("?")[0].replace("preview", "i")  # Reformat url
             filename = url.split("/")[-1]  # e.g. file.gif
@@ -55,8 +72,8 @@ class RedditDownloader(BaseDownloader):
                 log_success(f"[Reddit] Downloaded {filename}")
 
                 result.files_downloaded += 1
-            except Exception as _:
-                log_error(f"[Reddit] Failed to download {filename}")
+            except RuntimeError as e:
+                log_error(f"[Reddit] Failed to download {filename}: {e}")
 
                 result.files_failed += 1
                 result.error_urls.append(url)

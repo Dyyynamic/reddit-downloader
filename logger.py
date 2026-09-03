@@ -1,6 +1,8 @@
 import logging
+from typing import final
 
 
+@final
 class Colors:
     GREEN = "\033[32m"
     RED = "\033[31m"
