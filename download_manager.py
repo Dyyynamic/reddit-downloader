@@ -62,7 +62,7 @@ class DownloadManager:
                 result = downloader.download(post, subreddit_path)
 
                 if result.success:
-                    self.summary.files_downloaded += 1
+                    self.summary.files_downloaded += result.files_downloaded
                     if unsave:
                         post.unsave()
                 else:
