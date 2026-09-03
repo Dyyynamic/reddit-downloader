@@ -7,15 +7,21 @@ Download images and videos from your saved posts on reddit
 1. Install requirements using `pip install -r requirements.txt`
 2. Go to https://www.reddit.com/prefs/apps and create a new app
 3. Create `config.json` and input your credentials:
-    ```json
-    {
-      "client_id": "your client id",
-      "client_secret": "your client secret",
-      "password": "your password",
-      "user_agent": "your user agent",
-      "username": "your username"
-    }
-    ```
+
+   ```json
+   {
+     "client_id": "your client id",
+     "client_secret": "your client secret",
+     "password": "your password",
+     "user_agent": "your user agent",
+     "username": "your username",
+     "unsave": false
+   }
+   ```
+
+> [!NOTE]  
+> Setting `"unsave": true` will automatically unsave the post after downloading.
+
 4. Run the program using `python3 main.py`
 
 ## Supported Image hosts

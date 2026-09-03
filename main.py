@@ -1,14 +1,23 @@
 import json
-from typing import cast
+from typing import TypedDict, cast
 
 import praw
 
 from download_manager import DownloadManager
 
 
+class Config(TypedDict):
+    client_id: str
+    client_secret: str
+    password: str
+    user_agent: str
+    username: str
+    unsave: bool
+
+
 def main():
     with open("config.json") as f:
-        config = cast(dict[str, str], json.load(f))
+        config = cast(Config, json.load(f))
 
     reddit = praw.Reddit(
         client_id=config["client_id"],
@@ -19,7 +28,7 @@ def main():
     )
 
     manager = DownloadManager(reddit, "output")
-    manager.download_saved()
+    manager.download_saved(unsave=config["unsave"])
 
     summary = manager.summary
     total_time = summary.finish()
