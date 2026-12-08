@@ -46,6 +46,7 @@ class RedgifsDownloader(BaseDownloader):
         else:
             # Download file
             url = gif.urls.hd
+            output_path.mkdir(parents=True, exist_ok=True)
             file_path = output_path / filename
 
             try:
